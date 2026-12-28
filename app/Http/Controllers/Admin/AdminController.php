@@ -8,6 +8,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -66,6 +67,173 @@ class AdminController extends Controller
             'members' => $query->orderBy('name')->paginate(15)->withQueryString(),
             'search' => $filters['q'] ?? '',
         ]);
+    }
+
+    public function storeMember(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'email' => ['required', 'email', 'max:150', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8'],
+            'no_telepon' => ['nullable', 'string', 'max:30'],
+            'alamat' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $now = now();
+        $data = array_merge([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'email_verified_at' => $now,
+        ], $this->timestampsFor('users', $now));
+
+        if (Schema::hasColumn('users', 'role')) {
+            $data['role'] = 'nasabah';
+        }
+        if (Schema::hasColumn('users', 'no_telepon')) {
+            $data['no_telepon'] = $validated['no_telepon'] ?? null;
+        }
+        if (Schema::hasColumn('users', 'alamat')) {
+            $data['alamat'] = $validated['alamat'] ?? null;
+        }
+
+        DB::table('users')->insert($data);
+
+        return redirect()->route('admin.nasabah')->with('status', 'Nasabah baru berhasil ditambahkan.');
+    }
+
+    public function updateMember(Request $request, int $member): RedirectResponse
+    {
+        abort_unless($this->membersQuery()->where('id', $member)->exists(), 404);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'email' => ['required', 'email', 'max:150', 'unique:users,email,'.$member],
+            'password' => ['nullable', 'string', 'min:8'],
+            'no_telepon' => ['nullable', 'string', 'max:30'],
+            'alamat' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $data = [
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+        ];
+        if (! empty($validated['password'])) {
+            $data['password'] = Hash::make($validated['password']);
+        }
+        if (Schema::hasColumn('users', 'no_telepon')) {
+            $data['no_telepon'] = $validated['no_telepon'] ?? null;
+        }
+        if (Schema::hasColumn('users', 'alamat')) {
+            $data['alamat'] = $validated['alamat'] ?? null;
+        }
+        if (Schema::hasColumn('users', 'updated_at')) {
+            $data['updated_at'] = now();
+        }
+
+        DB::table('users')->where('id', $member)->update($data);
+
+        return redirect()->route('admin.nasabah')->with('status', 'Data nasabah berhasil diperbarui.');
+    }
+
+    public function deleteMember(int $member): RedirectResponse
+    {
+        abort_unless($this->membersQuery()->where('id', $member)->exists(), 404);
+
+        DB::table('users')->where('id', $member)->delete();
+
+        return redirect()->route('admin.nasabah')->with('status', 'Nasabah berhasil dihapus.');
+    }
+
+    public function products(Request $request): View
+    {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
+        $query = DB::table('toko_products');
+
+        if (! empty($filters['q'])) {
+            $search = '%'.mb_strtolower($filters['q']).'%';
+            $query->where(function ($builder) use ($search): void {
+                $builder->whereRaw('LOWER(name) LIKE ?', [$search])
+                    ->orWhereRaw('LOWER(sku) LIKE ?', [$search])
+                    ->orWhereRaw('LOWER(category) LIKE ?', [$search]);
+            });
+        }
+
+        return view('admin.produk', [
+            'products' => $query->orderBy('name')->paginate(15)->withQueryString(),
+            'search' => $filters['q'] ?? '',
+        ]);
+    }
+
+    public function storeProduct(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'sku' => ['required', 'string', 'max:50', 'unique:toko_products,sku'],
+            'name' => ['required', 'string', 'max:150'],
+            'category' => ['required', 'string', 'max:100'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'price' => ['required', 'numeric', 'min:0', 'max:999999999999'],
+            'stock' => ['required', 'integer', 'min:0'],
+            'unit' => ['required', 'string', 'max:50'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $now = now();
+        DB::table('toko_products')->insert([
+            'sku' => $validated['sku'],
+            'name' => $validated['name'],
+            'category' => $validated['category'],
+            'description' => $validated['description'] ?? null,
+            'price' => $validated['price'],
+            'stock' => $validated['stock'],
+            'unit' => $validated['unit'],
+            'is_active' => (bool) ($validated['is_active'] ?? true),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return redirect()->route('admin.produk')->with('status', 'Produk toko berhasil ditambahkan.');
+    }
+
+    public function updateProduct(Request $request, int $product): RedirectResponse
+    {
+        abort_unless(DB::table('toko_products')->where('id', $product)->exists(), 404);
+
+        $validated = $request->validate([
+            'sku' => ['required', 'string', 'max:50', 'unique:toko_products,sku,'.$product],
+            'name' => ['required', 'string', 'max:150'],
+            'category' => ['required', 'string', 'max:100'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'price' => ['required', 'numeric', 'min:0', 'max:999999999999'],
+            'stock' => ['required', 'integer', 'min:0'],
+            'unit' => ['required', 'string', 'max:50'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        DB::table('toko_products')->where('id', $product)->update([
+            'sku' => $validated['sku'],
+            'name' => $validated['name'],
+            'category' => $validated['category'],
+            'description' => $validated['description'] ?? null,
+            'price' => $validated['price'],
+            'stock' => $validated['stock'],
+            'unit' => $validated['unit'],
+            'is_active' => (bool) $request->boolean('is_active'),
+            'updated_at' => now(),
+        ]);
+
+        return redirect()->route('admin.produk')->with('status', 'Produk toko berhasil diperbarui.');
+    }
+
+    public function deleteProduct(int $product): RedirectResponse
+    {
+        abort_unless(DB::table('toko_products')->where('id', $product)->exists(), 404);
+
+        DB::table('toko_products')->where('id', $product)->delete();
+
+        return redirect()->route('admin.produk')->with('status', 'Produk toko berhasil dihapus.');
     }
 
     public function savings(Request $request): View
@@ -244,9 +412,73 @@ class AdminController extends Controller
         return redirect()->route('admin.pinjaman')->with(
             'status',
             $decision === 'approve'
-                ? 'Pengajuan disetujui. Persetujuan ini belum mencatat pencairan dana.'
+                ? 'Pengajuan disetujui. Silakan klik Cairkan untuk mencatat pencairan dana.'
                 : 'Pengajuan pinjaman ditolak.'
         );
+    }
+
+    public function disburseLoan(int $loan): RedirectResponse
+    {
+        DB::transaction(function () use ($loan): void {
+            $record = DB::table('pinjaman')->where('id', $loan)->lockForUpdate()->first();
+            abort_if(! $record, 404);
+
+            if (mb_strtolower(trim((string) $record->status)) !== 'disetujui') {
+                throw ValidationException::withMessages([
+                    'status' => 'Hanya pinjaman berstatus Disetujui yang dapat dicairkan.',
+                ]);
+            }
+
+            $now = now();
+            $update = ['status' => 'Dicairkan'];
+            if (Schema::hasColumn('pinjaman', 'updated_at')) {
+                $update['updated_at'] = $now;
+            }
+            DB::table('pinjaman')->where('id', $loan)->update($update);
+
+            DB::table('transaksi')->insert(array_merge([
+                'user_id' => $record->user_id,
+                'jenis' => 'pinjaman',
+                'jumlah' => $record->jumlah_pinjaman,
+                'keterangan' => 'Pencairan pinjaman #'.$loan.($record->keperluan ? ' - '.$record->keperluan : ''),
+                'tanggal' => $now->toDateString(),
+            ], $this->timestampsFor('transaksi', $now)));
+        });
+
+        return redirect()->route('admin.pinjaman')->with('status', 'Pinjaman berhasil dicairkan dan dicatat ke transaksi.');
+    }
+
+    public function recordInstallment(Request $request, int $loan): RedirectResponse
+    {
+        $validated = $request->validate([
+            'jumlah' => ['required', 'numeric', 'min:1', 'max:999999999999'],
+            'keterangan' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        DB::transaction(function () use ($loan, $validated): void {
+            $record = DB::table('pinjaman')->where('id', $loan)->lockForUpdate()->first();
+            abort_if(! $record, 404);
+
+            if (! in_array(mb_strtolower(trim((string) $record->status)), ['dicairkan', 'aktif'], true)) {
+                throw ValidationException::withMessages([
+                    'status' => 'Angsuran hanya dapat dicatat untuk pinjaman yang sudah dicairkan.',
+                ]);
+            }
+
+            $now = now();
+            $note = trim((string) ($validated['keterangan'] ?? ''));
+            $description = 'Angsuran pinjaman #'.$loan.($note === '' ? '' : ': '.$note);
+
+            DB::table('transaksi')->insert(array_merge([
+                'user_id' => $record->user_id,
+                'jenis' => 'angsuran',
+                'jumlah' => $validated['jumlah'],
+                'keterangan' => $description,
+                'tanggal' => $now->toDateString(),
+            ], $this->timestampsFor('transaksi', $now)));
+        });
+
+        return redirect()->route('admin.pinjaman')->with('status', 'Pembayaran angsuran berhasil dicatat ke transaksi.');
     }
 
     public function transactions(Request $request): View

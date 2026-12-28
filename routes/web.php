@@ -41,9 +41,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('can:access-admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
         Route::get('/nasabah', [AdminController::class, 'members'])->name('nasabah');
+        Route::post('/nasabah', [AdminController::class, 'storeMember'])->name('nasabah.store');
+        Route::put('/nasabah/{member}', [AdminController::class, 'updateMember'])->name('nasabah.update');
+        Route::delete('/nasabah/{member}', [AdminController::class, 'deleteMember'])->name('nasabah.destroy');
+        Route::get('/produk', [AdminController::class, 'products'])->name('produk');
+        Route::post('/produk', [AdminController::class, 'storeProduct'])->name('produk.store');
+        Route::put('/produk/{product}', [AdminController::class, 'updateProduct'])->name('produk.update');
+        Route::delete('/produk/{product}', [AdminController::class, 'deleteProduct'])->name('produk.destroy');
         Route::get('/simpanan', [AdminController::class, 'savings'])->name('simpanan');
         Route::post('/simpanan', [AdminController::class, 'recordSavings'])->name('simpanan.store');
         Route::get('/pinjaman', [AdminController::class, 'loans'])->name('pinjaman');
+        Route::post('/pinjaman/{loan}/cairkan', [AdminController::class, 'disburseLoan'])->name('pinjaman.disburse');
+        Route::post('/pinjaman/{loan}/angsuran', [AdminController::class, 'recordInstallment'])->name('pinjaman.installment');
         Route::post('/pinjaman/{loan}/{decision}', [AdminController::class, 'decideLoan'])->name('pinjaman.decide');
         Route::get('/transaksi', [AdminController::class, 'transactions'])->name('transaksi');
         Route::post('/transaksi/pesanan/{order}/{decision}', [AdminController::class, 'updateOrder'])->name('transaksi.order');

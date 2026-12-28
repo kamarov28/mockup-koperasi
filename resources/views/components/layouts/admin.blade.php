@@ -22,6 +22,7 @@
                 @foreach ([
                     ['admin.dashboard', 'Dashboard', 'layout-dashboard'],
                     ['admin.nasabah', 'Data Nasabah', 'users'],
+                    ['admin.produk', 'Produk Toko', 'shopping-bag'],
                     ['admin.simpanan', 'Simpanan', 'wallet'],
                     ['admin.pinjaman', 'Pinjaman', 'credit-card'],
                     ['admin.transaksi', 'Transaksi', 'receipt-text'],
