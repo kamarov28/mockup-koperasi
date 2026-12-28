@@ -14,30 +14,30 @@
 
     <!-- Category Filters -->
     <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_4px_16px_rgba(0,0,0,0.03)] mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div class="flex flex-wrap items-center gap-2">
-            <button type="button" class="px-4 py-2 rounded-lg text-xs font-semibold bg-[#1d5ec9] text-white shadow-sm transition">
+        <div class="flex flex-wrap items-center gap-2" id="gallery-filter-container">
+            <button type="button" data-filter="all" class="px-4 py-2 rounded-lg text-xs font-semibold bg-[#1d5ec9] text-white shadow-sm transition cursor-pointer">
                 Semua Dokumentasi
             </button>
-            <button type="button" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-[#5c6b84] hover:bg-slate-200 hover:text-[#0c1e40] transition">
+            <button type="button" data-filter="kegiatan" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-[#5c6b84] hover:bg-slate-200 hover:text-[#0c1e40] transition cursor-pointer">
                 Foto Kegiatan
             </button>
-            <button type="button" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-[#5c6b84] hover:bg-slate-200 hover:text-[#0c1e40] transition">
+            <button type="button" data-filter="rat" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-[#5c6b84] hover:bg-slate-200 hover:text-[#0c1e40] transition cursor-pointer">
                 Dokumentasi RAT
             </button>
-            <button type="button" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-[#5c6b84] hover:bg-slate-200 hover:text-[#0c1e40] transition">
+            <button type="button" data-filter="kewirausahaan" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-[#5c6b84] hover:bg-slate-200 hover:text-[#0c1e40] transition cursor-pointer">
                 Kewirausahaan Siswa
             </button>
         </div>
 
-        <span class="text-xs text-[#8292ab] font-medium hidden sm:block">
+        <span id="gallery-count" class="text-xs text-[#8292ab] font-medium hidden sm:block">
             Menampilkan 6 album dokumentasi
         </span>
     </div>
 
     <!-- Gallery Grid -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-14">
+    <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-14">
         <!-- Item 1: RAT -->
-        <div class="bg-white rounded-2xl overflow-hidden shadow-[0_4px_16px_rgba(0,0,0,0.03)] group hover:shadow-md transition">
+        <div data-category="rat" class="bg-white rounded-2xl overflow-hidden shadow-[0_4px_16px_rgba(0,0,0,0.03)] group hover:shadow-md transition">
             <div class="h-48 bg-gradient-to-br from-blue-900 to-[#0c284d] flex items-center justify-center relative p-6 text-white text-center">
                 <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
                 <div class="relative z-10">
@@ -66,7 +66,7 @@
         </div>
 
         <!-- Item 2: Kewirausahaan Siswa -->
-        <div class="bg-white rounded-2xl overflow-hidden shadow-[0_4px_16px_rgba(0,0,0,0.03)] group hover:shadow-md transition">
+        <div data-category="kewirausahaan" class="bg-white rounded-2xl overflow-hidden shadow-[0_4px_16px_rgba(0,0,0,0.03)] group hover:shadow-md transition">
             <div class="h-48 bg-gradient-to-br from-emerald-800 to-emerald-950 flex items-center justify-center relative p-6 text-white text-center">
                 <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
                 <div class="relative z-10">
@@ -95,7 +95,7 @@
         </div>
 
         <!-- Item 3: Foto Kegiatan -->
-        <div class="bg-white rounded-2xl overflow-hidden shadow-[0_4px_16px_rgba(0,0,0,0.03)] group hover:shadow-md transition">
+        <div data-category="kegiatan" class="bg-white rounded-2xl overflow-hidden shadow-[0_4px_16px_rgba(0,0,0,0.03)] group hover:shadow-md transition">
             <div class="h-48 bg-gradient-to-br from-indigo-800 to-indigo-950 flex items-center justify-center relative p-6 text-white text-center">
                 <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
                 <div class="relative z-10">
@@ -124,7 +124,7 @@
         </div>
 
         <!-- Item 4: Kewirausahaan Siswa -->
-        <div class="bg-white rounded-2xl overflow-hidden shadow-[0_4px_16px_rgba(0,0,0,0.03)] group hover:shadow-md transition">
+        <div data-category="kewirausahaan" class="bg-white rounded-2xl overflow-hidden shadow-[0_4px_16px_rgba(0,0,0,0.03)] group hover:shadow-md transition">
             <div class="h-48 bg-gradient-to-br from-amber-700 to-amber-950 flex items-center justify-center relative p-6 text-white text-center">
                 <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
                 <div class="relative z-10">
@@ -153,7 +153,7 @@
         </div>
 
         <!-- Item 5: Dokumentasi RAT -->
-        <div class="bg-white rounded-2xl overflow-hidden shadow-[0_4px_16px_rgba(0,0,0,0.03)] group hover:shadow-md transition">
+        <div data-category="rat" class="bg-white rounded-2xl overflow-hidden shadow-[0_4px_16px_rgba(0,0,0,0.03)] group hover:shadow-md transition">
             <div class="h-48 bg-gradient-to-br from-sky-800 to-slate-900 flex items-center justify-center relative p-6 text-white text-center">
                 <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
                 <div class="relative z-10">
@@ -182,7 +182,7 @@
         </div>
 
         <!-- Item 6: Foto Kegiatan -->
-        <div class="bg-white rounded-2xl overflow-hidden shadow-[0_4px_16px_rgba(0,0,0,0.03)] group hover:shadow-md transition">
+        <div data-category="kegiatan" class="bg-white rounded-2xl overflow-hidden shadow-[0_4px_16px_rgba(0,0,0,0.03)] group hover:shadow-md transition">
             <div class="h-48 bg-gradient-to-br from-purple-800 to-purple-950 flex items-center justify-center relative p-6 text-white text-center">
                 <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
                 <div class="relative z-10">
@@ -210,4 +210,38 @@
             </div>
         </div>
     </div>
+
+    <script>
+        (function () {
+            const buttons = document.querySelectorAll('#gallery-filter-container button[data-filter]');
+            const items = document.querySelectorAll('#gallery-grid > div[data-category]');
+            const countLabel = document.getElementById('gallery-count');
+
+            const activeClasses = ['bg-[#1d5ec9]', 'text-white', 'shadow-sm'];
+            const inactiveClasses = ['bg-slate-100', 'text-[#5c6b84]', 'hover:bg-slate-200', 'hover:text-[#0c1e40]'];
+
+            buttons.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const filter = btn.getAttribute('data-filter') || 'all';
+                    let visibleCount = 0;
+
+                    buttons.forEach((b) => {
+                        const isActive = b === btn;
+                        activeClasses.forEach((cls) => b.classList.toggle(cls, isActive));
+                        inactiveClasses.forEach((cls) => b.classList.toggle(cls, !isActive));
+                    });
+
+                    items.forEach((item) => {
+                        const shouldShow = filter === 'all' || item.getAttribute('data-category') === filter;
+                        item.classList.toggle('hidden', !shouldShow);
+                        if (shouldShow) visibleCount++;
+                    });
+
+                    if (countLabel) {
+                        countLabel.textContent = `Menampilkan ${visibleCount} album dokumentasi`;
+                    }
+                });
+            });
+        })();
+    </script>
 </x-layouts.public>
