@@ -18,7 +18,7 @@ class AdminController extends Controller
     {
         $members = $this->membersQuery();
         $totalSavings = DB::table('simpanan')->selectRaw(
-            "COALESCE(SUM(CASE WHEN LOWER(COALESCE(keterangan, '')) LIKE '%penarikan%' THEN -jumlah ELSE jumlah END), 0) as total"
+            "COALESCE(SUM(CASE WHEN tipe = 'tarik' THEN -jumlah ELSE jumlah END), 0) as total"
         )->value('total');
 
         $activeLoans = DB::table('pinjaman')
@@ -73,8 +73,7 @@ class AdminController extends Controller
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
         ]);
-        $withdrawal = "LOWER(COALESCE(simpanan.keterangan, '')) LIKE '%penarikan%'";
-        $amount = "CASE WHEN {$withdrawal} THEN -simpanan.jumlah ELSE simpanan.jumlah END";
+        $amount = "CASE WHEN simpanan.tipe = 'tarik' THEN -simpanan.jumlah ELSE simpanan.jumlah END";
         $query = $this->membersQuery()
             ->leftJoin('simpanan', 'simpanan.user_id', '=', 'users.id')
             ->select('users.id', 'users.name', 'users.email')
@@ -137,7 +136,7 @@ class AdminController extends Controller
                 $balance = DB::table('simpanan')
                     ->where('user_id', $validated['user_id'])
                     ->whereRaw("LOWER(jenis) LIKE '%sukarela%'")
-                    ->selectRaw("COALESCE(SUM(CASE WHEN LOWER(COALESCE(keterangan, '')) LIKE '%penarikan%' THEN -jumlah ELSE jumlah END), 0) as total")
+                    ->selectRaw("COALESCE(SUM(CASE WHEN tipe = 'tarik' THEN -jumlah ELSE jumlah END), 0) as total")
                     ->value('total');
 
                 if ((float) $balance < $validated['jumlah']) {
@@ -158,6 +157,7 @@ class AdminController extends Controller
             DB::table('simpanan')->insert(array_merge([
                 'user_id' => $validated['user_id'],
                 'jenis' => $validated['jenis'],
+                'tipe' => $validated['direction'],
                 'jumlah' => $validated['jumlah'],
                 'keterangan' => $note,
                 'tanggal' => $now->toDateString(),
@@ -212,7 +212,7 @@ class AdminController extends Controller
             'catatan' => ['nullable', 'string', 'max:500'],
         ]);
 
-        DB::transaction(function () use ($loan, $decision): void {
+        DB::transaction(function () use ($loan, $decision, $validated): void {
             $record = DB::table('pinjaman')->where('id', $loan)->lockForUpdate()->first();
             abort_if(! $record, 404);
 
@@ -225,6 +225,7 @@ class AdminController extends Controller
             $now = now();
             $update = [
                 'status' => $decision === 'approve' ? 'Disetujui' : 'Ditolak',
+                'catatan_admin' => ($validated['catatan'] ?? null) !== '' ? $validated['catatan'] : null,
             ];
             if (Schema::hasColumn('pinjaman', 'updated_at')) {
                 $update['updated_at'] = $now;
@@ -234,6 +235,7 @@ class AdminController extends Controller
                 $principal = (float) $record->jumlah_pinjaman;
                 $tenor = max(1, (int) $record->jangka_waktu);
                 $update['angsuran_per_bulan'] = round(($principal / $tenor) + ($principal * $rate / 100), 2);
+                $update['disetujui_at'] = $now;
             }
 
             DB::table('pinjaman')->where('id', $loan)->update($update);
@@ -342,15 +344,14 @@ class AdminController extends Controller
         $dateRange = static fn (Builder $query, string $column): Builder => $query
             ->whereDate($column, '>=', $from)
             ->whereDate($column, '<=', $to);
-        $withdrawal = "LOWER(COALESCE(keterangan, '')) LIKE '%penarikan%'";
-
         $savings = $dateRange(DB::table('simpanan'), 'tanggal')
-            ->selectRaw("COALESCE(SUM(CASE WHEN {$withdrawal} THEN -jumlah ELSE jumlah END), 0) as total")
+            ->selectRaw("COALESCE(SUM(CASE WHEN tipe = 'tarik' THEN -jumlah ELSE jumlah END), 0) as total")
             ->value('total');
-        $loanApplications = $dateRange(
-            DB::table('pinjaman')->whereIn(DB::raw('LOWER(status)'), ['disetujui', 'aktif', 'dicairkan', 'approved', 'disbursed']),
-            'created_at'
-        )->sum('jumlah_pinjaman');
+        $loanApplications = DB::table('pinjaman')
+            ->whereIn(DB::raw('LOWER(status)'), ['disetujui', 'aktif', 'dicairkan', 'approved', 'disbursed'])
+            ->whereRaw('DATE(COALESCE(disetujui_at, created_at)) >= ?', [$from])
+            ->whereRaw('DATE(COALESCE(disetujui_at, created_at)) <= ?', [$to])
+            ->sum('jumlah_pinjaman');
         $shopRevenue = $dateRange(
             DB::table('toko_orders')->where('status', 'Selesai'),
             'updated_at'
